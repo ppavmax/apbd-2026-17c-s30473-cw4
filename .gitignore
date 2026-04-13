@@ -1,0 +1,20 @@
+# Build outputs
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# IDE
+.idea/
+.vs/
+*.suo
+*.user
+
+# NuGet
+packages/
+
+# User secrets
+*.env
+secrets.json
+appsettings*.local.json
