@@ -15,17 +15,13 @@ namespace LegacyRenewalApp
         {
             var notes = new List<string>();
             decimal discount = 0m;
-
-            // Segment discount
+            
             discount += ApplySegmentDiscount(customer.Segment, plan, baseAmount, notes);
             
-            // Loyalty discount
             discount += ApplyLoyaltyDiscount(customer.YearsWithCompany, baseAmount, notes);
             
-            // Team size discount
             discount += ApplyTeamSizeDiscount(seatCount, baseAmount, notes);
             
-            // Loyalty points
             if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
             {
                 int points = customer.LoyaltyPoints > 200 ? 200 : customer.LoyaltyPoints;

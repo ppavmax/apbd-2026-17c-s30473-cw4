@@ -14,8 +14,7 @@ namespace LegacyRenewalApp
         private readonly ISupportFeeCalculator _supportFeeCalculator;
         private readonly IPaymentFeeCalculator _paymentFeeCalculator;
         private readonly ITaxCalculator _taxCalculator;
-
-        // Конструктор за замовчуванням - для сумісності
+        
         public SubscriptionRenewalService()
         {
             _customerRepository = new CustomerRepository();
@@ -27,8 +26,7 @@ namespace LegacyRenewalApp
             _paymentFeeCalculator = new PaymentFeeCalculator();
             _taxCalculator = new TaxCalculator();
         }
-
-        // Конструктор для тестів / DI
+        
         public SubscriptionRenewalService(
             ICustomerRepository customerRepository,
             ISubscriptionPlanRepository planRepository,
@@ -65,11 +63,9 @@ namespace LegacyRenewalApp
 
             _validator.Validate(customerId, normalizedPlanCode, seatCount, 
                                normalizedPaymentMethod, customer);
-
-            // Base amount
+            
             var baseAmount = (plan.MonthlyPricePerSeat * seatCount * 12m) + plan.SetupFee;
-
-            // Discount
+            
             var (discountAmount, discountNotes) = _discountCalculator.Calculate(
                 customer, plan, seatCount, baseAmount, useLoyaltyPoints);
 
@@ -84,32 +80,27 @@ namespace LegacyRenewalApp
                 subtotalAfterDiscount = 300m;
                 notes.Add("minimum discounted subtotal applied");
             }
-
-            // Support fee
+            
             var (supportFee, supportNote) = _supportFeeCalculator.Calculate(normalizedPlanCode, includePremiumSupport);
             if (!string.IsNullOrWhiteSpace(supportNote))
                 notes.Add(supportNote);
-
-            // Payment fee
+            
             var paymentSubtotal = subtotalAfterDiscount + supportFee;
             var (paymentFee, paymentNote) = _paymentFeeCalculator.Calculate(normalizedPaymentMethod, paymentSubtotal);
             if (!string.IsNullOrWhiteSpace(paymentNote))
                 notes.Add(paymentNote);
-
-            // Tax
+            
             var taxRate = _taxCalculator.GetRate(customer.Country);
             var taxBase = subtotalAfterDiscount + supportFee + paymentFee;
             var taxAmount = Math.Round(taxBase * taxRate, 2, MidpointRounding.AwayFromZero);
             
-            // Final amount
             var finalAmount = Math.Round(taxBase + taxAmount, 2, MidpointRounding.AwayFromZero);
             if (finalAmount < 500m)
             {
                 finalAmount = 500m;
                 notes.Add("minimum invoice amount applied");
             }
-
-            // Build invoice
+            
             var invoice = new RenewalInvoice
             {
                 InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{customerId}-{normalizedPlanCode}",
@@ -126,8 +117,7 @@ namespace LegacyRenewalApp
                 Notes = string.Join("; ", notes),
                 GeneratedAt = DateTime.UtcNow
             };
-
-            // Save and send
+            
             _billingGateway.SaveInvoice(invoice);
 
             if (!string.IsNullOrWhiteSpace(customer.Email))
